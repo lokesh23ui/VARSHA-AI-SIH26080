@@ -149,11 +149,27 @@ def _register_builtin_datasets() -> None:
         )
 
 
+_INIT_LOCK = None
+
+
+def _ensure_initialized_sync() -> None:
+    import threading
+    global _INIT_LOCK
+    if _INIT_LOCK is None:
+        _INIT_LOCK = threading.Lock()
+    with _INIT_LOCK:
+        _register_builtin_datasets()
+        get_training_pipeline()
+        get_orchestrator()
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    _register_builtin_datasets()
-    get_training_pipeline()
-    get_orchestrator()
+    import threading
+    if os.getenv("K_SERVICE"):
+        threading.Thread(target=_ensure_initialized_sync, daemon=True).start()
+    else:
+        _ensure_initialized_sync()
     yield
 
 

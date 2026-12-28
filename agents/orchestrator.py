@@ -203,12 +203,18 @@ class VarshaOrchestrator:
         )
 
 
+import threading
+
 _ORCHESTRATOR_SINGLETON: Optional[VarshaOrchestrator] = None
+_ORCHESTRATOR_LOCK = threading.Lock()
 
 
 def get_orchestrator() -> VarshaOrchestrator:
     global _ORCHESTRATOR_SINGLETON
     if _ORCHESTRATOR_SINGLETON is None:
-        _ORCHESTRATOR_SINGLETON = VarshaOrchestrator()
-        _ORCHESTRATOR_SINGLETON.ensure_initial_run()
+        with _ORCHESTRATOR_LOCK:
+            if _ORCHESTRATOR_SINGLETON is None:
+                inst = VarshaOrchestrator()
+                inst.ensure_initial_run()
+                _ORCHESTRATOR_SINGLETON = inst
     return _ORCHESTRATOR_SINGLETON

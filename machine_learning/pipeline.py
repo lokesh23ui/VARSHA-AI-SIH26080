@@ -213,12 +213,18 @@ class TrainingPipeline:
         )
 
 
+import threading
+
 _PIPELINE_SINGLETON: Optional[TrainingPipeline] = None
+_PIPELINE_LOCK = threading.Lock()
 
 
 def get_training_pipeline() -> TrainingPipeline:
     global _PIPELINE_SINGLETON
     if _PIPELINE_SINGLETON is None:
-        _PIPELINE_SINGLETON = TrainingPipeline()
-        _PIPELINE_SINGLETON.load_or_initialize()
+        with _PIPELINE_LOCK:
+            if _PIPELINE_SINGLETON is None:
+                inst = TrainingPipeline()
+                inst.load_or_initialize()
+                _PIPELINE_SINGLETON = inst
     return _PIPELINE_SINGLETON
