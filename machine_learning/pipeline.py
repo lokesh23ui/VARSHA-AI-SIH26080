@@ -164,7 +164,16 @@ class TrainingPipeline:
         }
 
     def save(self) -> None:
-        MODELS_DIR.mkdir(parents=True, exist_ok=True)
+        target_dir = MODELS_DIR
+        try:
+            target_dir.mkdir(parents=True, exist_ok=True)
+            test_write = target_dir / ".write_test"
+            test_write.write_text("ok", encoding="utf-8")
+            test_write.unlink(missing_ok=True)
+        except OSError:
+            target_dir = Path("/tmp/varsha_models")
+            target_dir.mkdir(parents=True, exist_ok=True)
+
         bundle = {
             "regime_classifier": self.regime_classifier,
             "correction_engine": self.correction_engine,
@@ -172,19 +181,24 @@ class TrainingPipeline:
             "last_verification_report": self.last_verification_report,
             "registry_info": self.registry_info,
         }
-        joblib.dump(bundle, BUNDLE_PATH)
-        with METADATA_PATH.open("w", encoding="utf-8") as f:
+        joblib.dump(bundle, target_dir / "varsha_ml_bundle.joblib")
+        with (target_dir / "model_registry.json").open("w", encoding="utf-8") as f:
             json.dump(self.registry_info, f, indent=2)
 
     def load_or_initialize(self) -> None:
-        if BUNDLE_PATH.exists():
-            bundle = joblib.load(BUNDLE_PATH)
-            self.regime_classifier = bundle["regime_classifier"]
-            self.correction_engine = bundle["correction_engine"]
-            self.probabilistic_engine = bundle["probabilistic_engine"]
-            self.last_verification_report = bundle.get("last_verification_report")
-            self.registry_info = bundle.get("registry_info", {})
-            return
+        tmp_bundle = Path("/tmp/varsha_models/varsha_ml_bundle.joblib")
+        for candidate in (tmp_bundle, BUNDLE_PATH):
+            if candidate.exists():
+                try:
+                    bundle = joblib.load(candidate)
+                    self.regime_classifier = bundle["regime_classifier"]
+                    self.correction_engine = bundle["correction_engine"]
+                    self.probabilistic_engine = bundle["probabilistic_engine"]
+                    self.last_verification_report = bundle.get("last_verification_report")
+                    self.registry_info = bundle.get("registry_info", {})
+                    return
+                except Exception:
+                    pass
 
         hist_csv = DATASETS_DIR / "simulated_monsoon_historical.csv"
         if not hist_csv.exists():
