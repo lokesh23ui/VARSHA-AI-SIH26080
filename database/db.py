@@ -13,11 +13,13 @@ from __future__ import annotations
 import json
 import logging
 import os
-import sqlite3
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, Generator, List, Optional
+from typing import TYPE_CHECKING, Any, Dict, Generator, List, Optional
+
+if TYPE_CHECKING:
+    import sqlite3
 
 logger = logging.getLogger("rainfall_pps.database")
 
@@ -45,7 +47,9 @@ class DatabaseRepository:
         self.init_schema()
 
     @contextmanager
-    def _conn(self) -> Generator[sqlite3.Connection, None, None]:
+    def _conn(self) -> Generator["sqlite3.Connection", None, None]:
+        import sqlite3
+
         conn = sqlite3.connect(str(self.db_path), check_same_thread=False)
         conn.row_factory = sqlite3.Row
         try:
