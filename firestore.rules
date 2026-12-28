@@ -1,0 +1,41 @@
+rules_version = '2';
+
+// Assumed Data Model (Server-Owned Collections via FastAPI Backend):
+// - datasets/{datasetId}: id (string), name (string), file_path (string), file_format (string), row_count (number), data_source (string), is_simulated (bool), has_observations (bool), validation (map), created_at (string)
+// - agent_runs/{runId}: run_id (string), trigger_source (string), status (string), started_at (string), completed_at (string), duration_ms (number), district_count (number), dominant_regime (string), summary (map)
+// - agent_logs/{logId}: run_id (string), agent_name (string), status (string), started_at (string), completed_at (string), duration_ms (number), retries (number), input_summary (string), output_summary (string), error_message (string)
+// - latest_forecasts/{districtId}: district_id (string), district_name (string), state_name (string), raw_nwp_rainfall_mm (number), corrected_rainfall_mm (number), detected_regime (string), risk_category (string), is_simulated (bool), run_id (string), updated_at (string)
+// - system_settings/{settingId}: min_regime_samples (number), chronological_split_ratio (number), llm_provider (string), updated_at (string)
+//
+// Access Matrix:
+// All collections are server-owned and accessed exclusively by the FastAPI backend
+// using Google Cloud service credentials (Admin/ADC), which bypass client rules.
+// Direct browser/client Firestore access is denied across all collections.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /datasets/{datasetId} {
+      allow read, write: if false;
+    }
+
+    match /agent_runs/{runId} {
+      allow read, write: if false;
+    }
+
+    match /agent_logs/{logId} {
+      allow read, write: if false;
+    }
+
+    match /latest_forecasts/{districtId} {
+      allow read, write: if false;
+    }
+
+    match /system_settings/{settingId} {
+      allow read, write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

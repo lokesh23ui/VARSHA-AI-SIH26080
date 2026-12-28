@@ -1,0 +1,162 @@
+{
+  "trained_at": "2026-12-28T07:02:45.054615+00:00",
+  "dataset_name": "simulated_monsoon_historical.csv",
+  "data_source": "SIMULATED_DEMONSTRATION",
+  "is_simulated": true,
+  "chronological_split_ratio": 0.75,
+  "train_rows": 2100,
+  "test_rows": 700,
+  "regime_classifier": {
+    "selected_model": "RandomForestClassifier",
+    "random_forest": {
+      "accuracy": 0.9643,
+      "macro_f1": 0.8298
+    },
+    "xgboost": {
+      "accuracy": 0.9657,
+      "macro_f1": 0.8292
+    },
+    "best_accuracy": 0.9643,
+    "best_macro_f1": 0.8298,
+    "train_samples": 2100,
+    "test_samples": 700,
+    "classes": [
+      "Active Monsoon",
+      "Break Monsoon",
+      "Coastal Rainfall",
+      "Monsoon Low / Depression",
+      "Orographic Rainfall",
+      "Uncertain / Mixed Regime",
+      "Western Disturbance"
+    ],
+    "is_simulated_training": true
+  },
+  "correction_engine": {
+    "total_train_pairs": 2100,
+    "min_regime_samples_threshold": 45,
+    "linear_bias_ratio": 1.4882,
+    "regimes": {
+      "Active Monsoon": {
+        "regime": "Active Monsoon",
+        "sample_count": 529,
+        "sufficient_data": true,
+        "model_name": "RegimeXGB (Active Monsoon)",
+        "used_fallback": false,
+        "internal_val_mae": 7.413,
+        "reason": "Selected RegimeXGB (Active Monsoon) via training-only chronological validation (529 observations)."
+      },
+      "Break Monsoon": {
+        "regime": "Break Monsoon",
+        "sample_count": 460,
+        "sufficient_data": true,
+        "model_name": "RegimeGBR (Break Monsoon)",
+        "used_fallback": false,
+        "internal_val_mae": 2.771,
+        "reason": "Selected RegimeGBR (Break Monsoon) via training-only chronological validation (460 observations)."
+      },
+      "Coastal Rainfall": {
+        "regime": "Coastal Rainfall",
+        "sample_count": 305,
+        "sufficient_data": true,
+        "model_name": "RegimeRF (Coastal Rainfall)",
+        "used_fallback": false,
+        "internal_val_mae": 7.849,
+        "reason": "Selected RegimeRF (Coastal Rainfall) via training-only chronological validation (305 observations)."
+      },
+      "Monsoon Low / Depression": {
+        "regime": "Monsoon Low / Depression",
+        "sample_count": 333,
+        "sufficient_data": true,
+        "model_name": "RegimeXGB (Monsoon Low / Depression)",
+        "used_fallback": false,
+        "internal_val_mae": 13.562,
+        "reason": "Selected RegimeXGB (Monsoon Low / Depression) via training-only chronological validation (333 observations)."
+      },
+      "Orographic Rainfall": {
+        "regime": "Orographic Rainfall",
+        "sample_count": 346,
+        "sufficient_data": true,
+        "model_name": "RegimeGBR (Orographic Rainfall)",
+        "used_fallback": false,
+        "internal_val_mae": 10.419,
+        "reason": "Selected RegimeGBR (Orographic Rainfall) via training-only chronological validation (346 observations)."
+      },
+      "Uncertain / Mixed Regime": {
+        "regime": "Uncertain / Mixed Regime",
+        "sample_count": 22,
+        "sufficient_data": false,
+        "model_name": "GlobalGradientBoostingFallback",
+        "used_fallback": true,
+        "reason": "Insufficient training observations (22 < 45 minimum threshold); using documented Global GradientBoostingRegressor fallback."
+      },
+      "Western Disturbance": {
+        "regime": "Western Disturbance",
+        "sample_count": 105,
+        "sufficient_data": true,
+        "model_name": "RegimeRF (Western Disturbance)",
+        "used_fallback": false,
+        "internal_val_mae": 3.634,
+        "reason": "Selected RegimeRF (Western Disturbance) via training-only chronological validation (105 observations)."
+      }
+    }
+  },
+  "probabilistic_calibration": {
+    "test_samples": 700,
+    "brier_score_heavy_64_5": 0.0317,
+    "brier_score_very_heavy_115_5": 0.0184,
+    "brier_score_extremely_heavy_204_4": 0.0132,
+    "train_event_counts": {
+      "gt_64_5_mm": 769,
+      "gt_115_5_mm": 369,
+      "gt_204_4_mm": 100
+    },
+    "test_event_counts": {
+      "gt_64_5_mm": 277,
+      "gt_115_5_mm": 133,
+      "gt_204_4_mm": 43
+    },
+    "reliability_heavy_64_5": [
+      {
+        "bin": "0-20%",
+        "count": 413,
+        "mean_predicted_prob": 4.2,
+        "observed_frequency": 2.7
+      },
+      {
+        "bin": "20-40%",
+        "count": 6,
+        "mean_predicted_prob": 27.0,
+        "observed_frequency": 50.0
+      },
+      {
+        "bin": "40-60%",
+        "count": 12,
+        "mean_predicted_prob": 44.4,
+        "observed_frequency": 33.3
+      },
+      {
+        "bin": "60-80%",
+        "count": 14,
+        "mean_predicted_prob": 74.0,
+        "observed_frequency": 57.1
+      },
+      {
+        "bin": "80-100%",
+        "count": 255,
+        "mean_predicted_prob": 93.3,
+        "observed_frequency": 98.4
+      }
+    ],
+    "insufficient_extreme_disclosure": "Sufficient multi-threshold observations across IMD categories in training split."
+  },
+  "verification_summary": {
+    "mae_reduction_vs_raw_pct": 73.47,
+    "mae_reduction_vs_traditional_pct": 44.97,
+    "best_overall_model": "varsha_regime_aware_ai",
+    "honest_scientific_notes": [
+      "Evaluated strictly on 700 chronologically held-out paired observations (2025-05-04 to 2025-08-24); zero data leakage from training split (2100 rows).",
+      "VARSHA Regime-Aware AI achieved MAE=7.28 mm (RMSE=10.42 mm) vs Traditional Linear Bias Correction MAE=13.23 mm (RMSE=18.00 mm) and Raw NWP MAE=27.45 mm (RMSE=39.44 mm).",
+      "SIMULATED DATA NOTICE: Metrics reflect performance on synthetic demonstration data and do not establish operational real-world IMD skill without real historical verification."
+    ]
+  }
+}

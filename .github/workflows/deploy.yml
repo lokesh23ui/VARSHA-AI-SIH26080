@@ -1,0 +1,79 @@
+name: VARSHA AI — Build, Test & Deploy to Google Cloud Run
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  verify-and-deploy:
+    name: Validate, Build & Deploy VARSHA AI
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Install & Build React Frontend
+        run: |
+          npm --prefix frontend ci
+          npm --prefix frontend run build
+
+      - name: Initialize ML Artifacts & Run Backend Verification Suite
+        env:
+          USE_SQLITE_ONLY: "true"
+        run: |
+          python -c "from machine_learning.pipeline import get_training_pipeline; get_training_pipeline()"
+          pytest tests -v
+
+      - name: Authenticate to Google Cloud (if Workload Identity / SA configured)
+        id: gcp_auth
+        if: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER != '' && vars.GCP_SERVICE_ACCOUNT != '' }}
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: Package Python Dependencies & Deploy to Cloud Run
+        if: ${{ vars.GCP_PROJECT_ID != '' && (vars.GCP_WORKLOAD_IDENTITY_PROVIDER != '' || secrets.GCP_SA_KEY != '') }}
+        run: |
+          pip install --target ./vendor -r requirements.txt --quiet
+          gcloud alpha run deploy varsha-ai \
+            --project="${{ vars.GCP_PROJECT_ID }}" \
+            --source . \
+            --no-build \
+            --base-image=python313 \
+            --run-upload \
+            --region="${{ vars.GCP_REGION || 'asia-east1' }}" \
+            --allow-unauthenticated \
+            --max=1 \
+            --no-cpu-boost \
+            --update-env-vars="PYTHONPATH=./vendor:.,USE_FIRESTORE=true" \
+            --labels=managed-by=github-actions \
+            --quiet
+
+      - name: Report Deployment Status
+        if: failure()
+        run: |
+          echo "::error::VARSHA AI build, validation, or Cloud Run deployment failed. Inspect failing step logs above."
+          exit 1

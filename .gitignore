@@ -1,0 +1,27 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+vendor/
+
+# Node / Frontend
+node_modules/
+frontend/node_modules/
+frontend/dist/
+*.tsbuildinfo
+
+# Environment & Local DB / Secrets
+.env
+.env.*
+!.env.example
+database/*.db
+database/*.sqlite*
+datasets/uploads/
+models/*.joblib
+
+# OS / IDE
+.DS_Store
+*.log
